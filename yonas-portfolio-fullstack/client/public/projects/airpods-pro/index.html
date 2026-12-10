@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AirPods Pro</title>
+<meta name="claude:search" content="Cinematic product landing page for a pair of wireless earbuds, styled after Apple’s AirPods Pro site. Includes a sound-mode simulator, hearing health demos, a comparison table and a buy drawer. Switchable between English, Amharic, French, Spanish and Arabic with right-to-left layout. Dark and light alternating sections.">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html{scroll-behavior:smooth;scroll-padding-top:96px}
+body{margin:0;background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Helvetica Neue",Arial,"Noto Sans Ethiopic","Noto Sans Arabic",sans-serif;letter-spacing:-.01em;overflow-x:hidden}
+h1,h2,h3{letter-spacing:-.03em}
+@keyframes bar{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+@keyframes ping2{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+@keyframes shimmer{to{background-position:200% center}}
+.bar{transform-origin:bottom;animation:bar 1.2s ease-in-out infinite}
+.ring{animation:ping2 2.4s ease-out infinite}
+.shim{background:linear-gradient(90deg,#86868B,#fff,#86868B);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 5s linear infinite}
+</style></head>
+<body><div id="root"></div>
+<script>
+const {useState,useEffect}=React, html=htm.bind(React.createElement);
+const LANGS=["en","am","fr","es","ar"], LBL=["EN","አማ","FR","ES","AR"];
+const S={
+ov:["Overview","አጠቃላይ እይታ","Aperçu","Resumen","نظرة عامة"],
+hh:["Hearing Health","የመስማት ጤና","Santé auditive","Salud auditiva","صحة السمع"],
+sp:["Tech Specs","ቴክኒካዊ መግለጫ","Caractéristiques","Especificaciones","المواصفات"],
+cp:["Compare","አወዳድር","Comparer","Comparar","قارن"],
+buy:["Buy","ግዛ","Acheter","Comprar","اشترِ"],
+sub:["Adaptive Audio. Now playing.","አስማሚ ድምፅ። አሁን እየተጫወተ።","Audio adaptatif. C’est parti.","Audio adaptativo. Ya suena.","الصوت التكيّفي. يعمل الآن."],
+from:["From $249","ከ$249 ጀምሮ","À partir de 249 $","Desde 249 $","ابتداءً من 249 دولارًا"],
+film:["Watch the film","ፊልሙን ተመልከት","Regarder le film","Ver la película","شاهد الفيلم"],
+close:["Close","ዝጋ","Fermer","Cerrar","إغلاق"],
+nc:["Intelligent noise control.","ብልህ የድምፅ ቁጥጥር።","Contrôle du bruit intelligent.","Control de ruido inteligente.","تحكّم ذكي بالضوضاء."],
+anc:["Active Noise Cancellation","ንቁ ድምፅ መከላከል","Réduction active du bruit","Cancelación activa de ruido","إلغاء الضوضاء النشط"],
+tr:["Transparency","ግልጽነት","Transparence","Transparencia","وضع الشفافية"],
+ad:["Adaptive Audio","አስማሚ ድምፅ","Audio adaptatif","Audio adaptativo","الصوت التكيّفي"],
+anc2:["Up to 2x more Active Noise Cancellation.","እስከ 2 እጥፍ የበለጠ ንቁ ድምፅ መከላከል።","Jusqu’à 2 fois plus de réduction active du bruit.","Hasta el doble de cancelación activa de ruido.","إلغاء نشط للضوضاء أقوى حتى مرتين."],
+ancd:["Distractions fade away. Only your music remains.","ትኩረት የሚሰርቁ ድምፆች ይጠፋሉ። ሙዚቃዎ ብቻ ይቀራል።","Les distractions s’estompent. Seule votre musique reste.","Las distracciones se desvanecen. Solo queda tu música.","تتلاشى المشتتات ويبقى صوت موسيقاك فقط."],
+trd:["Hear the world around you, naturally.","በዙሪያዎ ያለውን ዓለም በተፈጥሮ ይስሙ።","Entendez le monde autour de vous, naturellement.","Escucha el mundo a tu alrededor, con naturalidad.","اسمع العالم من حولك بشكل طبيعي."],
+add:["Blends noise control to your surroundings, in real time.","ድምፅ መከላከልን ከአካባቢዎ ጋር በቅጽበት ያዋህዳል።","Ajuste le contrôle du bruit à votre environnement en temps réel.","Combina el control de ruido con tu entorno en tiempo real.","يمزج التحكم بالضوضاء مع محيطك لحظة بلحظة."],
+chip:["H2 chip","H2 ቺፕ","Puce H2","Chip H2","شريحة H2"],
+chipd:["Computational audio that thinks faster than you can hear.","ከሚሰሙት በላይ በፍጥነት የሚያስብ ስሌታዊ ድምፅ።","Un audio computationnel plus rapide que votre oreille.","Audio computacional más rápido de lo que puedes oír.","صوت حسابي أسرع مما تسمع."],
+conv:["Conversation Awareness","የውይይት ግንዛቤ","Détection des conversations","Percepción de conversación","إدراك المحادثة"],
+convd:["Media volume lowers when you start speaking.","መናገር ሲጀምሩ የሚዲያ ድምፅ ይቀንሳል።","Le volume baisse quand vous parlez.","El volumen baja cuando empiezas a hablar.","ينخفض مستوى الصوت عندما تبدأ بالكلام."],
+spat:["Personalized Spatial Audio","ግላዊ የቦታ ድምፅ","Audio spatial personnalisé","Audio espacial personalizado","صوت مكاني مخصّص"],
+spatd:["Dynamic head tracking puts sound all around you.","ተለዋዋጭ የራስ ክትትል ድምፅን በዙሪያዎ ያደርጋል።","Le suivi dynamique place le son autour de vous.","El seguimiento dinámico sitúa el sonido a tu alrededor.","تتبّع الرأس يضع الصوت حولك."],
+hht:["A new era of hearing health.","አዲስ የመስማት ጤና ዘመን።","Une nouvelle ère pour la santé auditive.","Una nueva era de salud auditiva.","عصر جديد لصحة السمع."],
+prot:["Hearing Protection","የመስማት ጥበቃ","Protection auditive","Protección auditiva","حماية السمع"],
+protd:["Reduces loud sounds around you.","በዙሪያዎ ያሉ ከፍተኛ ድምፆችን ይቀንሳል።","Atténue les sons forts autour de vous.","Reduce los sonidos fuertes a tu alrededor.","يخفّف الأصوات العالية من حولك."],
+test:["Hearing Test","የመስማት ፈተና","Test auditif","Prueba de audición","اختبار السمع"],
+testd:["Slide to preview a tone and its level.","ድምፅን እና ደረጃውን ለማየት ያንሸራትቱ።","Faites glisser pour prévisualiser une tonalité.","Desliza para previsualizar un tono.","حرّك لمعاينة النغمة ومستواها."],
+aid:["Hearing Aid","የመስማት መርጃ","Aide auditive","Audífono","سماعة طبية"],
+aidd:["Clinical-grade support, right from your ears.","ክሊኒካዊ ደረጃ ድጋፍ ከጆሮዎ።","Un soutien de qualité clinique, directement dans l’oreille.","Apoyo de calidad clínica, directamente en tu oído.","دعم بمستوى سريري مباشرة من أذنيك."],
+mag:["Magical in every touch.","በእያንዳንዱ ንክኪ አስማታዊ።","Magique à chaque toucher.","Mágico en cada toque.","سحر في كل لمسة."],
+touch:["Touch Control","የንክኪ ቁጥጥር","Commande tactile","Control táctil","التحكم باللمس"],
+touchd:["Swipe the stem to change volume.","ድምፅ ለመቀየር ግንዱን ያንሸራትቱ።","Glissez sur la tige pour régler le volume.","Desliza el tallo para cambiar el volumen.","مرّر على الساق لتغيير مستوى الصوت."],
+vol:["Volume","ድምፅ","Volume","Volumen","الصوت"],
+case:["MagSafe Charging Case (USB‑C)","ማግሴፍ ቻርጅ ኬዝ (USB‑C)","Boîtier de charge MagSafe (USB‑C)","Estuche de carga MagSafe (USB‑C)","علبة شحن MagSafe (USB‑C)"],
+cased:["Precision Finding. IP54 dust, sweat and water resistant.","ትክክለኛ ፍለጋ። IP54 አቧራ፣ ላብና ውሃ መቋቋም።","Recherche précise. Résistant à la poussière, la sueur et l’eau (IP54).","Búsqueda de precisión. Resistente al polvo, sudor y agua (IP54).","بحث دقيق. مقاوم للغبار والعرق والماء (IP54)."],
+hr:["hrs","ሰዓት","h","h","ساعات"],
+l6:["listening time","የማዳመጥ ጊዜ","d’écoute","de escucha","مدة الاستماع"],
+l30:["total with case","ከኬዝ ጋር በአጠቃላይ","au total avec le boîtier","en total con el estuche","إجمالًا مع العلبة"],
+cmpt:["Which AirPods are right for you?","የትኞቹ AirPods ለእርስዎ ተስማሚ ናቸው?","Quels AirPods vous conviennent ?","¿Qué AirPods son para ti?","أي AirPods يناسبك؟"],
+r1:["Chip","ቺፕ","Puce","Chip","الشريحة"],
+r2:["Active Noise Cancellation","ንቁ ድምፅ መከላከል","Réduction active du bruit","Cancelación activa de ruido","إلغاء الضوضاء النشط"],
+r3:["Adaptive Audio","አስማሚ ድምፅ","Audio adaptatif","Audio adaptativo","الصوت التكيّفي"],
+r4:["Hearing Health","የመስማት ጤና","Santé auditive","Salud auditiva","صحة السمع"],
+r5:["Battery life","የባትሪ ቆይታ","Autonomie","Autonomía","عمر البطارية"],
+r6:["Case","ኬዝ","Boîtier","Estuche","العلبة"],
+p1:["AirPods 4","AirPods 4","AirPods 4","AirPods 4","AirPods 4"],
+p2:["AirPods 4 with ANC","AirPods 4 ከ ANC ጋር","AirPods 4 avec réduction de bruit","AirPods 4 con cancelación de ruido","AirPods 4 مع إلغاء الضوضاء"],
+p3:["AirPods Pro 2","AirPods Pro 2","AirPods Pro 2","AirPods Pro 2","AirPods Pro 2"],
+p4:["AirPods Max","AirPods Max","AirPods Max","AirPods Max","AirPods Max"],
+dt:["Customize your AirPods Pro","AirPods Proዎን ያበጁ","Personnalisez vos AirPods Pro","Personaliza tus AirPods Pro","خصّص AirPods Pro"],
+eng:["Free engraving","ነጻ ቅርጻ ቅርጽ","Gravure gratuite","Grabado gratuito","نقش مجاني"],
+engp:["Your text or emoji","ጽሑፍዎ ወይም ኢሞጂ","Votre texte ou emoji","Tu texto o emoji","نصك أو رمزك التعبيري"],
+bag:["Add to Bag","ወደ ቦርሳ ጨምር","Ajouter au panier","Añadir a la bolsa","أضف إلى الحقيبة"],
+added:["Added to your bag ✓","ወደ ቦርሳ ተጨምሯል ✓","Ajouté au panier ✓","Añadido a la bolsa ✓","تمت الإضافة ✓"],
+fn:["Battery life varies by use and configuration. Features shown are a design demonstration.","የባትሪ ቆይታ በአጠቃቀም ይለያያል። የሚታዩት ባህሪያት የንድፍ ማሳያ ናቸው።","L’autonomie varie selon l’usage et la configuration. Les fonctions présentées sont une démonstration de design.","La duración de la batería varía según el uso. Las funciones mostradas son una demostración de diseño.","يختلف عمر البطارية حسب الاستخدام. الميزات المعروضة عرض تصميمي."],
+copy:["Copyright © 2026 Apple Inc. All rights reserved.","የቅጂ መብት © 2026 Apple Inc. መብቱ በሕግ የተጠበቀ ነው።","Copyright © 2026 Apple Inc. Tous droits réservés.","Copyright © 2026 Apple Inc. Todos los derechos reservados.","حقوق النشر © 2026 Apple Inc. جميع الحقوق محفوظة."],
+};
+const N={en:["Store","Mac","iPad","iPhone","Watch","Vision","AirPods","TV & Home","Entertainment","Accessories","Support"],
+am:["ሱቅ","Mac","iPad","iPhone","Watch","Vision","AirPods","ቲቪ እና ቤት","መዝናኛ","መለዋወጫዎች","ድጋፍ"],
+fr:["Store","Mac","iPad","iPhone","Watch","Vision","AirPods","TV et Maison","Divertissement","Accessoires","Assistance"],
+es:["Tienda","Mac","iPad","iPhone","Watch","Vision","AirPods","TV y Casa","Entretenimiento","Accesorios","Soporte"],
+ar:["المتجر","Mac","iPad","iPhone","Watch","Vision","AirPods","التلفزيون والمنزل","الترفيه","الإكسسوارات","الدعم"]};
+const F={en:["Shop and Learn","Account","Entertainment","Apple Store","About Apple"],
+am:["ግዛ እና ተማር","መለያ","መዝናኛ","Apple Store","ስለ Apple"],
+fr:["Boutique et découverte","Compte","Divertissement","Apple Store","À propos d’Apple"],
+es:["Compra y descubre","Cuenta","Entretenimiento","Apple Store","Acerca de Apple"],
+ar:["تسوّق وتعرّف","الحساب","الترفيه","Apple Store","نبذة عن Apple"]};
+
+function App(){
+ const [li,setLi]=useState(0),[mode,setMode]=useState(0),[y,setY]=useState(0),[drawer,setDrawer]=useState(false),[film,setFilm]=useState(false);
+ const [freq,setFreq]=useState(2000),[vol,setVol]=useState(55),[eng,setEng]=useState(""),[done,setDone]=useState(false);
+ const t=k=>S[k][li], rtl=li===4;
+ useEffect(()=>{document.documentElement.lang=LANGS[li];document.documentElement.dir=rtl?"rtl":"ltr"},[li]);
+ useEffect(()=>{const f=()=>setY(window.scrollY);f();window.addEventListener("scroll",f,{passive:true});return()=>window.removeEventListener("scroll",f)},[]);
+ const z=Math.min(1.35,1+y/1800), fade=Math.max(0,1-y/700);
+ const modes=["anc","tr","ad"], bars=Array.from({length:26},(_,i)=>i);
+ const bh=i=>mode===0?14:mode===1?55+(i*37%40):30+Math.abs(Math.sin(i/3))*55;
+ const mc=mode===2?"#30D158":mode===1?"#2997FF":"#F5F5F7";
+ const db=Math.round(20+Math.abs(Math.sin(freq/900))*40+freq/400);
+ const Lang=html`<div className="flex gap-1 rounded-full bg-white/10 px-1 py-0.5">${LBL.map((l,i)=>html`<button key=${l} onClick=${()=>setLi(i)} className=${"px-2 py-0.5 rounded-full text-[11px] "+(i===li?"bg-white text-black":"text-[#E8E8ED]")}>${l}</button>`)}</div>`;
+ const Card=(c,x)=>html`<div className=${"rounded-3xl bg-[#161617] border border-white/10 p-8 overflow-hidden relative "+(c||"")}>${x}</div>`;
+ const Row=(k,v,hl)=>html`<tr className="border-t border-black/10"><th className="py-4 text-start font-medium text-[#6E6E73]">${t(k)}</th>${v.map((c,i)=>html`<td key=${i} className=${"py-4 text-center "+(i===2?"font-semibold bg-[#F5F5F7]":"")}>${c}</td>`)}</tr>`;
+ return html`<div className="text-[#F5F5F7]">
+ <div className="h-11 bg-[#161617]/80 backdrop-blur-md text-xs text-[#E8E8ED] flex items-center justify-between px-4 gap-3 overflow-x-auto whitespace-nowrap">
+  <span className="text-base"></span>
+  <div className="flex gap-5 items-center">${N[LANGS[li]].map((n,i)=>html`<a key=${i} href="#" className=${i===6?"text-white":"opacity-80 hover:opacity-100"}>${n}</a>`)}<span>⌕</span><span>🛍</span></div>${Lang}</div>
+ <div className="sticky top-0 z-50 h-[52px] bg-black/80 backdrop-blur-xl border-b border-white/10 flex items-center justify-between px-4 md:px-10">
+  <span className="text-xl font-semibold text-white">AirPods Pro</span>
+  <div className="flex items-center gap-4 md:gap-6 text-xs"><a href="#overview" className="text-white hidden sm:block">${t("ov")}</a><a href="#hearing" className="text-[#E8E8ED]/70 hidden sm:block">${t("hh")}</a><a href="#specs" className="text-[#E8E8ED]/70 hidden sm:block">${t("sp")}</a><a href="#compare" className="text-[#E8E8ED]/70 hidden sm:block">${t("cp")}</a>
+  <button onClick=${()=>setDrawer(true)} className="px-4 py-1.5 rounded-full text-xs font-medium text-white bg-[#0071E3] hover:bg-[#0077ED]">${t("buy")}</button></div></div>
+
+ <section id="overview" className="min-h-screen bg-black flex flex-col items-center justify-center text-center relative overflow-hidden px-4">
+  <div className="absolute inset-0" style=${{background:"radial-gradient(ellipse 60% 45% at 50% 55%,rgba(41,151,255,.28),transparent 70%)"}}></div>
+  <div className="relative" style=${{transform:`scale(${z}) translateY(${-y*.08}px)`,opacity:fade}}>
+   <h1 className="text-6xl md:text-8xl font-semibold text-white">AirPods Pro</h1>
+   <p className="shim text-2xl md:text-4xl font-medium mt-3">${t("sub")}</p>
+   <div className="mx-auto mt-12 w-56 h-72 relative">${[0,1].map(i=>html`<div key=${i} className="absolute rounded-full" style=${{width:70,height:200,top:20,[i?"right":"left"]:20,transform:`rotate(${i?-12:12}deg)`,background:"radial-gradient(circle at 35% 25%,#fff,#d2d2d7 40%,#6e6e73 100%)",boxShadow:"0 30px 80px rgba(41,151,255,.35)"}}></div>`)}</div>
+  </div>
+  <div className="relative mt-10 flex items-center gap-6 flex-wrap justify-center" style=${{opacity:fade}}>
+   <span className="text-lg text-[#F5F5F7]">${t("from")}</span>
+   <button onClick=${()=>setFilm(true)} className="text-[#2997FF] hover:underline">${t("film")} ▶</button>
+   <button onClick=${()=>setDrawer(true)} className="px-5 py-2 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-sm">${t("buy")} ${rtl?"<":">"}</button></div>
+ </section>
+
+ <section id="specs" className="bg-black py-24 px-4 md:px-10"><div className="max-w-6xl mx-auto">
+  <h2 className="text-4xl md:text-6xl font-semibold mb-10">${t("nc")}</h2>
+  <div className="grid md:grid-cols-3 gap-5">
+  ${Card("md:col-span-3",html`<h3 className="text-3xl md:text-5xl font-semibold">${t("anc2")}</h3>
+   <div className="flex flex-wrap gap-2 my-6">${modes.map((m,i)=>html`<button key=${m} onClick=${()=>setMode(i)} className=${"px-4 py-2 rounded-full text-sm "+(mode===i?"bg-white text-black":"bg-white/10 text-white")}>${t(m)}</button>`)}</div>
+   <div className="flex items-end gap-1.5 h-32">${bars.map(i=>html`<div key=${i} className="flex-1 rounded-full bar" style=${{height:bh(i)+"%",background:mc,animationDelay:(i*.07)+"s",transition:"height .5s,background .5s"}}></div>`)}</div>
+   <p className="mt-5 text-lg text-[#86868B]">${mode===0?t("ancd"):mode===1?t("trd"):t("add")}</p>`)}
+  ${Card("",html`<div className="mx-auto w-28 h-28 rounded-2xl mb-6" style=${{background:"linear-gradient(145deg,#8e8e93,#2c2c2e 60%,#000)",boxShadow:"0 0 60px rgba(41,151,255,.45), inset 0 0 0 1px rgba(255,255,255,.25)"}}><div className="h-full grid place-items-center text-2xl font-semibold">H2</div></div><h3 className="text-2xl font-semibold">${t("chip")}</h3><p className="mt-2 text-[#86868B]">${t("chipd")}</p>`)}
+  ${Card("",html`<div className="h-28 flex items-center justify-center gap-1 mb-6">${[40,70,100,60,30,80,50].map((h,i)=>html`<div key=${i} className="w-2 rounded-full bar" style=${{height:h+"%",background:"#2997FF",animationDelay:i*.12+"s"}}></div>`)}</div><h3 className="text-2xl font-semibold">${t("conv")}</h3><p className="mt-2 text-[#86868B]">${t("convd")}</p>`)}
+  ${Card("",html`<div className="relative mx-auto w-28 h-28 mb-6 grid place-items-center">${[0,1,2].map(i=>html`<div key=${i} className="absolute inset-0 rounded-full border border-[#2997FF] ring" style=${{animationDelay:i*.8+"s"}}></div>`)}<span className="text-3xl">🎧</span></div><h3 className="text-2xl font-semibold">${t("spat")}</h3><p className="mt-2 text-[#86868B]">${t("spatd")}</p>`)}
+  </div></div></section>
+
+ <section id="hearing" className="bg-black border-t border-white/10 py-24 px-4 md:px-10"><div className="max-w-6xl mx-auto">
+  <h2 className="text-4xl md:text-6xl font-semibold mb-10">${t("hht")}</h2>
+  <div className="grid md:grid-cols-3 gap-5">
+   ${Card("",html`<h3 className="text-2xl font-semibold text-[#30D158]">${t("prot")}</h3><p className="mt-2 text-[#86868B]">${t("protd")}</p>`)}
+   ${Card("",html`<h3 className="text-2xl font-semibold text-[#30D158]">${t("test")}</h3><p className="mt-2 text-[#86868B]">${t("testd")}</p>
+    <div className="mt-6 h-20 flex items-end gap-1">${Array.from({length:20},(_,i)=>html`<div key=${i} className="flex-1 rounded-sm" style=${{height:(20+Math.abs(Math.sin((i+freq/500)/2))*80)+"%",background:i===Math.round(freq/420)?"#30D158":"#30D15833"}}></div>`)}</div>
+    <input type="range" min="250" max="8000" step="50" value=${freq} onChange=${e=>setFreq(+e.target.value)} className="w-full mt-4 accent-[#30D158]"/>
+    <div className="text-sm text-[#86868B] mt-1">${freq} Hz · ${db} dB</div>`)}
+   ${Card("",html`<h3 className="text-2xl font-semibold text-[#30D158]">${t("aid")}</h3><p className="mt-2 text-[#86868B]">${t("aidd")}</p>
+    <div className="mt-6 h-20 flex items-center gap-1">${Array.from({length:24},(_,i)=>html`<div key=${i} className="flex-1 rounded-full bar" style=${{height:"100%",background:"#30D158",animationDelay:i*.06+"s"}}></div>`)}</div>`)}
+  </div></div></section>
+
+ <section className="bg-[#F5F5F7] text-[#1D1D1F] py-24 px-4 md:px-10"><div className="max-w-6xl mx-auto">
+  <h2 className="text-4xl md:text-6xl font-semibold mb-12">${t("mag")}</h2>
+  <div className="grid md:grid-cols-2 gap-5">
+   <div className="rounded-3xl bg-white p-8"><h3 className="text-2xl font-semibold">${t("touch")}</h3><p className="text-[#6E6E73] mt-2">${t("touchd")}</p>
+    <div className="mt-8 flex items-center gap-4"><span className="text-sm text-[#6E6E73] w-16">${t("vol")}</span><input type="range" min="0" max="100" value=${vol} onChange=${e=>setVol(+e.target.value)} className="flex-1 accent-[#0071E3]"/><span className="w-10 text-end tabular-nums">${vol}</span></div></div>
+   <div className="rounded-3xl bg-white p-8 relative overflow-hidden"><h3 className="text-2xl font-semibold">${t("case")}</h3><p className="text-[#6E6E73] mt-2">${t("cased")}</p>
+    <div className="relative h-40 grid place-items-center">${[0,1,2].map(i=>html`<div key=${i} className="absolute w-32 h-32 rounded-full border-2 border-[#0071E3] ring" style=${{animationDelay:i*.8+"s"}}></div>`)}<div className="w-16 h-16 rounded-2xl bg-[#1D1D1F]"></div></div></div>
+   <div className="rounded-3xl bg-white p-8"><div className="text-7xl md:text-8xl font-semibold">6 ${t("hr")}</div><p className="text-[#6E6E73] mt-2">${t("l6")}</p></div>
+   <div className="rounded-3xl bg-white p-8"><div className="text-7xl md:text-8xl font-semibold">30 ${t("hr")}</div><p className="text-[#6E6E73] mt-2">${t("l30")}</p></div>
+  </div></div></section>
+
+ <section id="compare" className="bg-white text-[#1D1D1F] py-24 px-4 md:px-10"><div className="max-w-6xl mx-auto">
+  <h2 className="text-4xl md:text-6xl font-semibold mb-10">${t("cmpt")}</h2>
+  <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-sm"><thead><tr><th></th>${[["p1","$129"],["p2","$179"],["p3","$249"],["p4","$549"]].map(([k,p],i)=>html`<th key=${k} className=${"py-4 px-2 align-top "+(i===2?"bg-[#F5F5F7] rounded-t-2xl":"")}><div className="text-base font-semibold">${t(k)}</div><div className="text-[#6E6E73] font-normal mt-1">${p}</div><button onClick=${()=>setDrawer(true)} className="mt-3 px-4 py-1.5 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-xs font-medium">${t("buy")}</button></th>`)}</tr></thead>
+  <tbody>${Row("r1",["H2","H2","H2","H1"])}${Row("r2",["—","✓","✓","✓"])}${Row("r3",["—","—","✓","—"])}${Row("r4",["—","—","✓","—"])}${Row("r5",["5 "+t("hr"),"5 "+t("hr"),"6 "+t("hr"),"20 "+t("hr")])}${Row("r6",["USB‑C","USB‑C","MagSafe USB‑C","Smart Case"])}</tbody></table></div>
+ </div></section>
+
+ <footer className="bg-[#F5F5F7] text-[#6E6E73] text-xs py-10 px-4 md:px-10"><div className="max-w-6xl mx-auto">
+  <p className="pb-6 border-b border-black/10">${t("fn")}</p>
+  <div className="grid grid-cols-2 md:grid-cols-5 gap-6 py-6">${F[LANGS[li]].map((f,i)=>html`<div key=${i} className="font-semibold text-[#1D1D1F]">${f}</div>`)}</div>
+  <div className="pt-4 border-t border-black/10 flex flex-wrap gap-3 justify-between items-center"><span>${t("copy")}</span><div className="text-black">${Lang}</div></div></div></footer>
+
+ ${film&&html`<div className="fixed inset-0 z-[70] bg-black/90 grid place-items-center p-4" onClick=${()=>setFilm(false)}><div className="w-full max-w-3xl aspect-video rounded-2xl grid place-items-center" style=${{background:"radial-gradient(circle at 50% 50%,#12324f,#000 70%)"}}><span className="text-6xl">▶</span></div><button className="absolute top-5 end-6 text-white">${t("close")}</button></div>`}
+ ${drawer&&html`<div className="fixed inset-0 z-[70] bg-black/60" onClick=${()=>{setDrawer(false);setDone(false)}}><aside onClick=${e=>e.stopPropagation()} className="absolute top-0 bottom-0 end-0 w-full max-w-md bg-[#1D1D1F] p-8 overflow-y-auto"><div className="flex justify-between"><h3 className="text-2xl font-semibold">${t("dt")}</h3><button onClick=${()=>{setDrawer(false);setDone(false)}} className="text-[#2997FF] text-sm">${t("close")}</button></div>
+  <div className="my-8 h-40 rounded-3xl grid place-items-center text-xl tracking-wide" style=${{background:"linear-gradient(145deg,#f5f5f7,#c7c7cc)",color:"#6E6E73"}}>${eng||"AirPods Pro"}</div>
+  <label className="text-sm text-[#86868B]">${t("eng")}</label>
+  <input value=${eng} maxLength="16" onChange=${e=>setEng(e.target.value)} placeholder=${t("engp")} className="mt-2 w-full rounded-xl bg-white/10 px-4 py-3 outline-none"/>
+  <button onClick=${()=>setDone(true)} className="mt-8 w-full py-3 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white font-medium">${done?t("added"):t("bag")+" · $249"}</button></aside></div>`}
+ </div>`;
+}
+ReactDOM.createRoot(document.getElementById("root")).render(html`<${App}/>`);
+</script></body></html>

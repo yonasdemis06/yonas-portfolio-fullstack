@@ -1,0 +1,6 @@
+node_modules
+dist
+.env
+server/data/enquiries.ndjson
+.DS_Store
+server/data/reviews-pending.ndjson

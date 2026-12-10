@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reviews preview – stacked cards</title>
+<style>
+:root{--bg:#05030f;--accent:#8b6cff;--glow:rgba(124,92,255,.55);--fg:#f4f1ff;--mute:#a59fc2;--nav:64px}
+*{box-sizing:border-box;margin:0}
+html{overflow-x:hidden}
+body{background:var(--bg);color:var(--fg);font-family:Montserrat,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;z-index:100;height:var(--nav);display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(5,3,15,.7);backdrop-filter:blur(16px);font-weight:800;font-size:1.1rem}
+header span{color:var(--accent)}header small{font-weight:500;color:var(--mute);font-size:.75rem}
+.spacer{height:60vh;display:grid;place-items:center;color:var(--mute);font-size:.9rem;text-align:center;padding:20px}
+.wrap{max-width:72rem;margin:0 auto;padding:0 20px}
+h2{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(2rem,4.6vw,3.4rem);text-align:center}
+h2 em{font-style:normal;color:var(--accent)}
+.sub{margin:16px auto 0;max-width:28rem;text-align:center;font-size:.875rem;color:var(--mute)}
+.glass{position:relative;background:linear-gradient(160deg,rgba(139,108,255,.1),transparent 45%),rgba(13,10,28,.62);backdrop-filter:blur(24px)}
+.glass::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(160deg,rgba(255,255,255,.24),rgba(139,108,255,.28) 40%,rgba(255,255,255,.04));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+#track{margin-top:40px}
+.sticky{position:sticky;top:var(--nav);height:calc(100vh - var(--nav));display:flex;align-items:center}
+.grid{display:grid;gap:24px;width:100%;align-items:center}
+@media(min-width:1024px){.grid{grid-template-columns:5fr 7fr;gap:20px}}
+.summary{border-radius:2rem;padding:20px}
+@media(min-width:1024px){.summary{padding:32px}}
+.avg{display:flex;align-items:flex-end;gap:16px}
+.avg b{font-size:3.75rem;font-weight:800;line-height:1;letter-spacing:-.03em}
+@media(min-width:1024px){.avg b{font-size:4.5rem}}
+.stars{position:relative;display:inline-flex}
+.stars svg{flex:none}
+.stars .bg{display:flex;color:rgba(255,255,255,.15)}
+.stars .fg{position:absolute;inset:0 auto 0 0;overflow:hidden;display:flex;color:#ffc15e;filter:drop-shadow(0 0 6px rgba(255,193,94,.45))}
+.cnt{margin-top:6px;font-size:.875rem;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+@media(min-width:1024px){.chips{display:none}}
+.chip{border:1px solid rgba(255,255,255,.15);background:none;color:var(--fg);border-radius:999px;padding:4px 12px;font:700 .75rem inherit;font-family:inherit;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--accent);background:rgba(139,108,255,.2)}
+.bars{display:none;list-style:none;padding:0;margin-top:32px}
+@media(min-width:1024px){.bars{display:block}}
+.bars li+li{margin-top:8px}
+.bar{display:flex;width:100%;align-items:center;gap:12px;border:0;background:none;color:var(--fg);font:inherit;font-size:.875rem;border-radius:12px;padding:6px 8px;cursor:pointer;transition:background .2s}
+.bar:hover{background:rgba(255,255,255,.04)}.bar[aria-pressed=true]{background:rgba(139,108,255,.15)}
+.bar:disabled{opacity:.4;cursor:default}
+.bar .n{width:28px;font-weight:700;text-align:left}
+.bar .track{position:relative;flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar .fill{position:absolute;inset:0 auto 0 0;border-radius:99px;background:linear-gradient(90deg,var(--accent),#ffc15e);transition:width .9s cubic-bezier(.2,.7,.2,1)}
+.bar .c{width:20px;text-align:right;color:var(--mute)}
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:20px}
+@media(min-width:1024px){.actions{margin-top:32px}}
+.pill{display:inline-flex;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:999px;padding:12px 22px;font:700 .85rem inherit;font-family:inherit;cursor:pointer;box-shadow:0 8px 30px -10px var(--glow)}
+.link{display:none;border:0;background:none;color:var(--mute);font:600 .875rem inherit;font-family:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.link.on{display:inline}
+.deck{position:relative;height:19rem}
+@media(min-width:640px){.deck{height:23rem}}
+@media(min-width:1024px){.deck{height:27rem}}
+.card{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;border-radius:2rem;padding:24px;transform-origin:50% 100%;will-change:transform,opacity;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 45%,#000) 0,#0d0a1c 70%);backdrop-filter:none;box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
+@media(min-width:768px){.card{padding:40px}}
+.card .q{position:absolute;right:-8px;top:-8px;color:rgba(139,108,255,.25);pointer-events:none}
+.card blockquote{margin-top:20px;font-size:1.125rem;font-weight:600;line-height:1.35;position:relative}
+@media(min-width:768px){.card blockquote{font-size:1.5rem}}
+.card figcaption{position:relative;margin-top:auto;padding-top:24px;display:flex;align-items:center;gap:16px}
+.av{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;font-weight:800;font-size:19px;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.who{min-width:0}.who p:first-child{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who p:last-child{font-size:.875rem;color:rgba(244,241,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{margin-left:auto;display:none;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);border-radius:999px;padding:4px 12px;font-size:.75rem;font-weight:600;color:rgba(244,241,255,.8)}
+@media(min-width:640px){.tag{display:inline-block}}
+.ctrl{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:40px}
+@media(min-width:1024px){.ctrl{margin-top:48px}}
+.ctrl .num{font-size:.875rem;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}.ctrl .num b{color:var(--fg)}
+.dots{display:flex;align-items:center;gap:6px}
+.dot{height:20px;padding:0 2px;border:0;background:none;display:grid;place-items:center;cursor:pointer}
+.dot i{display:block;height:6px;width:6px;border-radius:99px;background:rgba(255,255,255,.25);transition:all .3s}
+.dot:hover i{background:rgba(255,255,255,.5)}
+.dot.on i{width:28px;background:var(--accent);box-shadow:0 0 10px var(--glow)}
+.hint{display:none;font-size:.75rem;color:var(--mute)}
+@media(min-width:640px){.hint{display:block}}
+.after{height:70vh;display:grid;place-items:center;color:var(--mute);font-size:.9rem;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<header><div>Yonas <span>Demis</span></div><small>review preview · scroll ↓</small></header>
+<div class="spacer">Preview of the new Reviews section.<br>Scroll down to see the cards stack and fly behind each other.</div>
+
+<section id="reviews">
+  <div class="wrap">
+    <h2>What clients <em>say</em></h2>
+    <p class="sub">Honest ratings from people I’ve built products with.</p>
+
+    <div id="track">
+      <div class="sticky">
+        <div class="grid">
+          <div class="summary glass">
+            <div class="avg"><b id="avg">4.8</b><div><span class="stars" id="avgStars"></span><p class="cnt" id="cnt"></p></div></div>
+            <div class="chips" id="chips"></div>
+            <ul class="bars" id="bars"></ul>
+            <div class="actions"><button class="pill" type="button">Write a review</button><button class="link" id="showAll" type="button">Show all reviews</button></div>
+          </div>
+          <div>
+            <div class="deck" id="deck" role="region" aria-label="Client reviews"></div>
+            <div class="ctrl"><p class="num" id="num"></p><div class="dots" id="dots"></div><p class="hint">Scroll ↓</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="after">End of reviews section – the page continues normally here.</div>
+
+<script>
+const REVIEWS=[
+ {id:'r1',name:'Selam Tesfaye',role:'Founder, Zema Boutique',rating:5,project:'E-commerce platform',text:'Yonas rebuilt our shop in three weeks. Checkout used to lose customers on slow phones; now pages load in under two seconds on 3G and orders went up the same month.'},
+ {id:'r2',name:'Daniel Kebede',role:'Operations Manager, Abay Clinic',rating:5,project:'Clinic queue platform',text:'The booking system cut our phone calls in half. Patients pick a slot themselves and reception sees the queue live. He even trained our staff, which nobody asked him to do.'},
+ {id:'r3',name:'Marta Lindqvist',role:'Product Lead, Nordlys Studio',rating:5,project:'SaaS dashboard',text:'Rare to find a developer who questions the spec before building it. He caught two flows that would have confused users and fixed them before we saw a single pixel.'},
+ {id:'r4',name:'Michael Osei',role:'CTO, Kora Logistics',rating:5,project:'Node.js API',text:'The code was typed, tested and documented. Our in-house team took it over without a handover call.'},
+ {id:'r5',name:'Ruth Alemu',role:'Marketing Director, Habesha Homes',rating:5,project:'Real estate listings',text:'Our listings site finally feels as good as the properties. Search is fast and the map filters are exactly what buyers kept asking for.'},
+ {id:'r6',name:'Hana Bekele',role:'Co-founder, Qelem Learning',rating:4,project:'Learning dashboard',text:'Clean dashboard and clear API docs. A couple of revisions took longer than planned, but communication was steady and the final result is solid.'},
+ {id:'r7',name:'Liya Gebremedhin',role:'Founder, Sheger Events',rating:5,project:'Landing page',text:'From Figma to live in two weeks. Every animation matched the design and the page still scores above 95 on Lighthouse.'},
+ {id:'r8',name:'Tomas Rivera',role:'Owner, Rivera Coffee Roasters',rating:4,project:'Online store',text:'Quick replies across time zones and great attention to detail. A late bug came up after launch and he fixed it for free.'}
+];
+const STEP_VH=60, NAV=64, MAXD=3;
+const STAR='M12 2.6l2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6 6.1 20.8l1.2-6.6L2.4 9.6l6.7-.9z';
+const $=id=>document.getElementById(id);
+const svg=(s,c)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${c||'currentColor'}"><path d="${STAR}"/></svg>`;
+const stars=(v,s)=>`<span class="bg">${svg(s).repeat(5)}</span><span class="fg" style="width:${v/5*100}%">${svg(s).repeat(5)}</span>`;
+function avatar(name){let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))%360;const hue=245+(h%90);
+  return `<span class="av" style="background:linear-gradient(135deg,hsl(${hue} 78% 62%),hsl(${(hue+40)%360} 70% 38%))">${name.split(/\s+/).slice(0,2).map(w=>w[0].toUpperCase()).join('')}</span>`}
+
+let filter=null, list=REVIEWS.slice(), cards=[], active=0, cur=0, target=0;
+const avg=REVIEWS.reduce((s,r)=>s+r.rating,0)/REVIEWS.length;
+// the real site shows the computed average of the real reviews; this preview pins it to 4.8
+$('avg').textContent='4.8';
+$('avgStars').innerHTML=stars(4.8,20).replace(/class="stars"/,'');
+$('cnt').textContent=REVIEWS.length+' client reviews';
+
+const dist=[5,4,3,2,1].map(n=>({n,count:REVIEWS.filter(r=>r.rating===n).length}));
+const max=Math.max(1,...dist.map(d=>d.count));
+$('bars').innerHTML=dist.map(d=>`<li><button class="bar" data-n="${d.n}" ${d.count?'':'disabled'} aria-pressed="false"><span class="n">${d.n}${svg(12,'#ffc15e')}</span><span class="track"><span class="fill" style="width:${d.count/max*100}%"></span></span><span class="c">${d.count}</span></button></li>`).join('');
+$('chips').innerHTML=dist.map(d=>`<button class="chip" data-n="${d.n}" ${d.count?'':'disabled'} aria-pressed="false">${d.n}★ · ${d.count}</button>`).join('');
+
+function build(){
+  list=filter?REVIEWS.filter(r=>r.rating===filter):REVIEWS.slice();
+  $('deck').innerHTML=list.map(r=>`<figure class="card glass"><svg class="q" width="120" height="96" viewBox="0 0 48 38" fill="currentColor"><path d="M0 38V23C0 10 7 2 19 0l2 5C14 7 11 11 11 17h9v21H0zm27 0V23C27 10 34 2 46 0l2 5c-7 2-10 6-10 12h9v21H27z"/></svg><div style="position:relative"><span class="stars">${stars(r.rating,22)}</span><blockquote>“${r.text}”</blockquote></div><figcaption>${avatar(r.name)}<div class="who"><p>${r.name}</p><p>${r.role}</p></div><span class="tag">${r.project}</span></figcaption></figure>`).join('');
+  cards=[...$('deck').children];
+  $('dots').innerHTML=list.map((r,i)=>`<button class="dot" data-i="${i}" aria-label="Show review by ${r.name}"><i></i></button>`).join('');
+  $('track').style.height=`calc(100vh - ${NAV}px + ${Math.max(0,list.length-1)*STEP_VH}vh)`;
+  $('showAll').classList.toggle('on',!!filter);
+  document.querySelectorAll('[data-n]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.n===filter)));
+  $('dots').parentElement.style.visibility=list.length>1?'visible':'hidden';
+  cur=0;active=-1;
+}
+function place(d,i,n){
+  if(d>=0){const k=Math.min(d,MAXD);return{x:0,y:k*18,s:1-k*.055,r:0,b:1-k*.16,z:n-i,o:d<=2.5?1:Math.max(0,1-(d-2.5)*2)}}
+  const k=Math.min(1,-d),a=Math.sin(Math.PI*k);
+  return{x:55*a,y:k*MAXD*18-14*a,s:1-k*MAXD*.055,r:5*a,b:1-k*MAXD*.16,z:k<.5?n+2:0,o:k<.75?1:Math.max(0,1-(k-.75)*4)}
+}
+function progress(){
+  const el=$('track'),n=list.length;if(n<2)return 0;
+  const top=el.getBoundingClientRect().top+scrollY-NAV;
+  const range=el.offsetHeight-(innerHeight-NAV);
+  return Math.min(1,Math.max(0,(scrollY-top)/range));
+}
+function frame(){
+  const n=list.length;target=progress();
+  cur+=(target-cur)*.14; if(Math.abs(target-cur)<.0002)cur=target; // soft "spring" smoothing
+  const t=cur*Math.max(0,n-1);
+  cards.forEach((c,i)=>{const p=place(i-t,i,n);
+    c.style.transform=`translate(${p.x}%,${p.y}px) scale(${p.s}) rotate(${p.r}deg)`;
+    c.style.opacity=p.o;c.style.zIndex=p.z;c.style.filter=`brightness(${p.b})`});
+  const a=Math.min(n-1,Math.max(0,Math.round(target*(n-1))));
+  if(a!==active){active=a;$('num').innerHTML=`<b>${String(a+1).padStart(2,'0')}</b> / ${String(n).padStart(2,'0')}`;
+    document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('on',i===a))}
+  requestAnimationFrame(frame);
+}
+function setFilter(n){
+  filter=(filter===n)?null:n;build();
+  const el=$('track');scrollTo({top:el.getBoundingClientRect().top+scrollY-NAV,behavior:'smooth'});
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-n]');if(b&&!b.disabled)return setFilter(+b.dataset.n);
+  if(e.target.id==='showAll')return setFilter(filter);
+  const d=e.target.closest('.dot');
+  if(d){const el=$('track');scrollTo({top:el.getBoundingClientRect().top+scrollY-NAV+(+d.dataset.i)*STEP_VH/100*innerHeight,behavior:'smooth'})}
+});
+build();requestAnimationFrame(frame);
+</script>
+</body>
+</html>

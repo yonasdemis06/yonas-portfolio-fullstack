@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spotify – Web Player</title>
+<meta name="claude:search" content="A music streaming web player clone with a three-panel dark layout: library sidebar, scrolling shelves of artists, albums, radio and charts, and a bottom player bar. Plays synthesized music in the browser, supports search, likes, queue, lyrics and five languages including right-to-left Arabic.">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<style>
+:root{box-sizing:border-box;color-scheme:dark}
+html,body,#root{height:100%;margin:0;background:#000}
+body{font-family:Circular,"Plus Jakarta Sans",Inter,"Noto Sans Ethiopic","Noto Sans Arabic",system-ui,sans-serif;color:#fff;overflow:hidden}
+.sc{scrollbar-width:thin;scrollbar-color:transparent transparent}
+.sc:hover{scrollbar-color:rgba(255,255,255,.3) transparent}
+.sc::-webkit-scrollbar{width:12px}.sc::-webkit-scrollbar-thumb{background:transparent;border-radius:6px}.sc:hover::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3)}
+.cov{background-size:cover;background-position:center}
+</style></head><body><div id="root"></div>
+<script>
+const {useState,useEffect,useRef}=React, html=htm.bind(React.createElement);
+const LANGS=["en","am","fr","es","ar"], LBL=["EN","አማ","FR","ES","AR"];
+const S={
+home:["Home","መነሻ","Accueil","Inicio","الرئيسية"],
+ph:["What do you want to play?","ምን ማጫወት ይፈልጋሉ?","Que souhaitez-vous écouter ?","¿Qué quieres reproducir?","ماذا تريد أن تشغّل؟"],
+signup:["Sign up","ተመዝገብ","S’inscrire","Regístrate","أنشئ حسابًا"],
+login:["Log in","ግባ","Se connecter","Iniciar sesión","تسجيل الدخول"],
+lib:["Your Library","የእርስዎ ቤተ-መጽሐፍት","Votre bibliothèque","Tu biblioteca","مكتبتك"],
+c1t:["Create your first playlist","የመጀመሪያ አጫዋች ዝርዝርዎን ይፍጠሩ","Créez votre première playlist","Crea tu primera playlist","أنشئ قائمة التشغيل الأولى"],
+c1d:["It’s easy, we’ll help you","ቀላል ነው፣ እናግዝዎታለን","C’est facile, on va vous aider","Es fácil, te ayudaremos","الأمر سهل، سنساعدك"],
+c1b:["Create playlist","አጫዋች ዝርዝር ፍጠር","Créer une playlist","Crear playlist","إنشاء قائمة"],
+c2t:["Let’s find some podcasts to follow","ለመከተል ፖድካስቶችን እንፈልግ","Trouvons des podcasts à suivre","Busquemos podcasts para seguir","لنبحث عن بودكاست لمتابعته"],
+c2d:["We’ll keep you updated on new episodes","ስለ አዳዲስ ክፍሎች እናሳውቆታለን","Nous vous tiendrons informé des nouveaux épisodes","Te avisaremos de los nuevos episodios","سنبقيك على اطلاع بالحلقات الجديدة"],
+c2b:["Browse podcasts","ፖድካስቶችን አስስ","Parcourir les podcasts","Explorar podcasts","تصفّح البودكاست"],
+all:["All","ሁሉም","Tout","Todo","الكل"],music:["Music","ሙዚቃ","Musique","Música","موسيقى"],pods:["Podcasts","ፖድካስቶች","Podcasts","Podcasts","بودكاست"],
+show:["Show all","ሁሉንም አሳይ","Tout afficher","Mostrar todo","عرض الكل"],
+s1:["Popular artists","ታዋቂ አርቲስቶች","Artistes populaires","Artistas populares","فنانون مشهورون"],
+s2:["Popular albums and singles","ታዋቂ አልበሞች እና ነጠላዎች","Albums et singles populaires","Álbumes y sencillos populares","ألبومات وأغانٍ شائعة"],
+s3:["Popular radio","ታዋቂ ሬዲዮ","Radios populaires","Radios populares","إذاعات شائعة"],
+s4:["Featured charts and hits","ተለይተው የቀረቡ ደረጃዎች","Classements et hits à la une","Listas y éxitos destacados","قوائم وأغانٍ مميزة"],
+artist:["Artist","አርቲስት","Artiste","Artista","فنان"],album:["Album","አልበም","Album","Álbum","ألبوم"],pl:["Playlist","አጫዋች ዝርዝር","Playlist","Playlist","قائمة تشغيل"],
+radio:["Radio","ሬዲዮ","Radio","Radio","راديو"],with:["With","ከ","Avec","Con","مع"],
+cd:["Your daily dose of fresh tracks","ዕለታዊ አዳዲስ ዘፈኖች","Votre dose quotidienne de nouveautés","Tu dosis diaria de novedades","جرعتك اليومية من الجديد"],
+k1:["Top 50 - Global","ከፍተኛ 50 - ዓለም አቀፍ","Top 50 - Monde","Top 50 - Global","الأفضل 50 - عالميًا"],
+k2:["Top Songs - Ethiopia","ከፍተኛ ዘፈኖች - ኢትዮጵያ","Top titres - Éthiopie","Top canciones - Etiopía","أفضل الأغاني - إثيوبيا"],
+k3:["Viral 50 - Global","ቫይራል 50 - ዓለም አቀፍ","Viral 50 - Monde","Viral 50 - Global","فيرال 50 - عالميًا"],
+k4:["Today’s Top Hits","የዛሬ ከፍተኛ ዘፈኖች","Hits du jour","Éxitos de hoy","أفضل أغاني اليوم"],
+k5:["Chill Hits","ዘና የሚያደርጉ","Chill Hits","Chill Hits","أغانٍ هادئة"],
+k6:["Afro Hits","አፍሮ ዘፈኖች","Afro Hits","Afro Hits","أغانٍ أفريقية"],
+liked:["Liked Songs","የወደዷቸው ዘፈኖች","Titres likés","Canciones que te gustan","الأغاني المفضلة"],
+mylist:["My Playlist","የእኔ አጫዋች ዝርዝር","Ma playlist","Mi playlist","قائمتي"],
+mon:["monthly listeners","ወርሃዊ አድማጮች","auditeurs mensuels","oyentes mensuales","مستمع شهريًا"],
+ttl:["Title","ርዕስ","Titre","Título","العنوان"],alb:["Album","አልበም","Album","Álbum","الألبوم"],date:["Date added","የተጨመረበት","Date d’ajout","Fecha","تاريخ الإضافة"],
+empty:["Like songs to see them here.","እዚህ ለማየት ዘፈኖችን ይወዱ።","Likez des titres pour les voir ici.","Marca canciones para verlas aquí.","أعجب بأغانٍ لتظهر هنا."],
+songs:["Songs","ዘፈኖች","Titres","Canciones","الأغاني"],
+none:["No results found","ምንም ውጤት አልተገኘም","Aucun résultat","Sin resultados","لا نتائج"],
+podm:["Podcasts are coming soon.","ፖድካስቶች በቅርቡ ይመጣሉ።","Les podcasts arrivent bientôt.","Los podcasts llegan pronto.","البودكاست قريبًا."],
+np:["Now playing","አሁን እየተጫወተ","En cours de lecture","Reproduciendo","قيد التشغيل"],
+about:["About the artist","ስለ አርቲስቱ","À propos de l’artiste","Acerca del artista","نبذة عن الفنان"],
+bio:["Known for dreamy synth textures and late-night grooves.","በህልም መሰል ሲንዝ እና በሌሊት ሪትም የሚታወቅ።","Connu pour ses textures synthé rêveuses et ses grooves nocturnes.","Conocido por texturas de sintetizador y ritmos nocturnos.","اشتهر بأجواء السينث الحالمة وإيقاعات الليل."],
+queue:["Queue","ወረፋ","File d’attente","Cola","قائمة الانتظار"],
+lyr:["Lyrics","ግጥም","Paroles","Letra","كلمات الأغنية"],
+play:["Play","አጫውት","Lire","Reproducir","تشغيل"],pause:["Pause","አቁም","Pause","Pausa","إيقاف مؤقت"],
+nx:["Next","ቀጣይ","Suivant","Siguiente","التالي"],pv:["Previous","ቀዳሚ","Précédent","Anterior","السابق"],
+sh:["Shuffle","ቀላቅል","Aléatoire","Aleatorio","تشغيل عشوائي"],rp:["Repeat","ድገም","Répéter","Repetir","تكرار"],
+lk:["Save to Your Library","ወደ ቤተ-መጽሐፍት አስቀምጥ","Enregistrer","Guardar en tu biblioteca","حفظ في مكتبتك"],
+vl:["Volume","ድምፅ","Volume","Volumen","مستوى الصوت"],fs:["Full screen","ሙሉ ማያ","Plein écran","Pantalla completa","ملء الشاشة"],
+dv:["Connect to a device","ከመሳሪያ ጋር ተገናኝ","Se connecter à un appareil","Conectar a un dispositivo","الاتصال بجهاز"],
+demo:["This is a demo – no account needed.","ይህ ማሳያ ነው – መለያ አያስፈልግም።","Ceci est une démo – aucun compte requis.","Esto es una demo: no hace falta cuenta.","هذا عرض تجريبي، لا حاجة لحساب."],
+close:["Close","ዝጋ","Fermer","Cerrar","إغلاق"],
+lang:["Language","ቋንቋ","Langue","Idioma","اللغة"],
+f:[["Legal","Safety & Privacy Center","Privacy Policy","Cookies","About Ads","Accessibility"],["ሕጋዊ","የደህንነት እና ግላዊነት ማዕከል","የግላዊነት ፖሊሲ","ኩኪዎች","ስለ ማስታወቂያዎች","ተደራሽነት"],["Mentions légales","Centre de sécurité et de confidentialité","Politique de confidentialité","Cookies","À propos des pubs","Accessibilité"],["Legal","Centro de seguridad y privacidad","Política de privacidad","Cookies","Acerca de los anuncios","Accesibilidad"],["قانوني","مركز الأمان والخصوصية","سياسة الخصوصية","ملفات تعريف الارتباط","حول الإعلانات","إمكانية الوصول"]],
+ly:[["Under the city lights we drift","Every echo finds a home","Hold the night a little longer","Let the rhythm lead us on","Until the morning calls our name"],
+["በከተማው መብራት ስር እንንሳፈፋለን","እያንዳንዱ ማሚቶ ቤት ያገኛል","ሌሊቱን ትንሽ እናቆይ","ሪትሙ ይምራን","ጠዋት ስማችንን እስኪጠራ"],
+["Sous les lumières de la ville, on dérive","Chaque écho trouve sa maison","Garde la nuit un peu plus longtemps","Laisse le rythme nous guider","Jusqu’à ce que l’aube nous appelle"],
+["Bajo las luces de la ciudad flotamos","Cada eco encuentra su hogar","Retén la noche un poco más","Deja que el ritmo nos guíe","Hasta que el alba nos llame"],
+["تحت أضواء المدينة نطفو","كل صدى يجد بيتًا","أبقِ الليل قليلًا بعد","دع الإيقاع يقودنا","حتى ينادينا الصباح"]]
+};
+const Q="?w=400&q=80&auto=format&fit=crop&ixlib=rb-4.0.3", U=id=>"https://images.unsplash.com/photo-"+id+Q;
+const AR=["Nova Reyes","Kiros Alem","Luna Marchetti","Dawit Bekele","Amira Saleh","Jax Monroe"];
+const PORT=["1494790108377-be9c29b29330","1500648767791-00dcc994a43e","1438761681033-6461ffad8d80","1506794778202-cad84cf45f1d","1534528741775-53994a69daeb","1507003211169-0a1dd7228f2d"].map(U);
+const ALBI=["1511671782779-c97d3d27a1d4","1493225457124-a3eb161ffa5f","1470225620780-dba8ba36b745","1514525253161-7a46d19cd819","1459749411175-04bf5292ceea","1516450360452-9312f5e86fc7"].map(U);
+const CHI=["1501386761578-eac5c94b800a","1506157786151-b8491531f063","1429962714451-bb934ecdc4ec","1415201364774-f6f0bb35f28f","1524368535928-5b5e00ddc76b","1470229722913-7c0e2dbbafd3"].map(U);
+const HUE=[200,30,330,150,270,10], ROOT=[110,98,123,87,104,116];
+const ALBN=["Midnight Static","Golden Hour Tapes","Echoes of Addis","Velvet Skyline","Paper Moons","Low Tide Hymns"];
+const ITEMS=[
+...AR.map((n,i)=>({id:1+i,kind:"artist",n,img:PORT[i],hue:HUE[i],bpm:96+i*5,root:ROOT[i],style:i%2?"ambient":"beat"})),
+...ALBN.map((n,i)=>({id:11+i,kind:"album",n,a:i,img:ALBI[i],hue:HUE[(i+2)%6],bpm:84+i*6,root:ROOT[(i+1)%6],style:i%3?"beat":"ambient"})),
+...AR.map((n,i)=>({id:21+i,kind:"radio",r:i,img:PORT[(i+3)%6],hue:HUE[(i+4)%6],bpm:90+i*4,root:ROOT[(i+2)%6],style:i%2?"beat":"ambient"})),
+...[1,2,3,4,5,6].map((k,i)=>({id:31+i,kind:"chart",k:"k"+k,img:CHI[i],hue:HUE[(i+1)%6],bpm:104+i*3,root:ROOT[(i+3)%6],style:i%2?"ambient":"beat"}))];
+const POOL=["Neon Skyline","Slow Burn","Kebero","Glass Rivers","After Rain","Satellite Heart","Golden Static","Soft Landing"];
+const mk=it=>Array.from({length:6},(_,i)=>({id:it.id+"-"+i,title:POOL[(it.id*3+i*5)%8],dur:150+((it.id*37+i*53)%90),bpm:it.bpm+i*2,root:it.root*Math.pow(2,[0,2,0,-2,3,0][i]/12),style:it.style,it}));
+const ALLT=ITEMS.flatMap(mk);
+const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+
+const AE={ctx:null,master:null,bus:null,timer:null,step:0,nt:0,tr:null,v:.6,nb:null,
+ init(){if(!this.ctx){const c=this.ctx=new(window.AudioContext||window.webkitAudioContext)();this.master=c.createGain();this.master.gain.value=this.v;this.master.connect(c.destination);const b=c.createBuffer(1,c.sampleRate*.05,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=b}this.ctx.resume()},
+ setVol(v){this.v=v;if(this.master)this.master.gain.value=v},
+ note(f,t,d,ty,g){const c=this.ctx,o=c.createOscillator(),e=c.createGain();o.type=ty;o.frequency.value=f;e.gain.setValueAtTime(.0001,t);e.gain.linearRampToValueAtTime(g,t+.03);e.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(e);e.connect(this.bus);o.start(t);o.stop(t+d+.05)},
+ kick(t){const c=this.ctx,o=c.createOscillator(),e=c.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(40,t+.25);e.gain.setValueAtTime(.8,t);e.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(e);e.connect(this.bus);o.start(t);o.stop(t+.35)},
+ hat(t){const c=this.ctx,s=c.createBufferSource(),h=c.createBiquadFilter(),e=c.createGain();s.buffer=this.nb;h.type="highpass";h.frequency.value=7000;e.gain.setValueAtTime(.12,t);e.gain.exponentialRampToValueAtTime(.001,t+.05);s.connect(h);h.connect(e);e.connect(this.bus);s.start(t)},
+ play(tr){this.init();this.stop();this.bus=this.ctx.createGain();this.bus.connect(this.master);this.tr=tr;this.step=0;this.nt=this.ctx.currentTime+.05;this.timer=setInterval(()=>{const sp=60/this.tr.bpm/4;while(this.nt<this.ctx.currentTime+.15){this.at(this.step,this.nt,sp);this.nt+=sp;this.step++}},25)},
+ at(s,t,sp){const tr=this.tr,k=s%16,off=[0,-4,-2,3][Math.floor(s/16)%4],f=n=>tr.root*Math.pow(2,n/12);
+  if(k===0)[0,3,7,10].forEach(x=>this.note(f(off+x),t,sp*16,"sine",.05));
+  if(tr.style==="beat"){if(k%8===0||k===10)this.kick(t);if(k%4===2)this.hat(t);if(k%4===0)this.note(f(off-12),t,sp*3,"triangle",.14);if(k%2===0)this.note(f(off+12+[0,3,7,10,12,10,7,3][k/2]),t,sp*2,"triangle",.04)}
+  else if(k%4===0)this.note(f(off+12+[0,7,10,12][k/4]),t,sp*6,"sine",.05)},
+ stop(){clearInterval(this.timer);if(this.bus)this.bus.gain.setTargetAtTime(0,this.ctx.currentTime,.05)}};
+
+function App(){
+ const [li,setLi]=useState(0),[lm,setLm]=useState(false),[q,setQ]=useState(""),[pill,setPill]=useState(0),[view,setView]=useState(null);
+ const [cur,setCur]=useState(null),[queue,setQueue]=useState([]),[playing,setPlaying]=useState(false),[prog,setProg]=useState(0);
+ const [liked,setLiked]=useState([]),[shuf,setShuf]=useState(false),[rep,setRep]=useState(0),[vol,setVol]=useState(60),[muted,setMuted]=useState(false);
+ const [pls,setPls]=useState([]),[col,setCol]=useState(false),[npOn,setNpOn]=useState(false),[lyr,setLyr]=useState(false),[toast,setToast]=useState("");
+ const t=k=>S[k][li], rtl=li===4;
+ const nm=it=>it.k?t(it.k):it.r!=null?AR[it.r]+" "+t("radio"):it.n;
+ const sb=it=>it.kind==="artist"?t("artist"):it.kind==="album"?AR[it.a]:it.kind==="radio"?t("with")+" "+[0,1,2].map(d=>AR[(it.r+d)%6]).join(", "):it.kind==="chart"?t("cd"):t("pl");
+ useEffect(()=>{document.documentElement.lang=LANGS[li];document.documentElement.dir=rtl?"rtl":"ltr"},[li]);
+ useEffect(()=>{AE.setVol(muted?0:vol/100)},[vol,muted]);
+ useEffect(()=>{if(!playing)return;const id=setInterval(()=>setProg(p=>p+.25),250);return()=>clearInterval(id)},[playing]);
+ useEffect(()=>{if(toast){const id=setTimeout(()=>setToast(""),2200);return()=>clearTimeout(id)}},[toast]);
+ const play=(list,i)=>{if(!list.length)return;setQueue(list);setCur(list[i]);setProg(0);setPlaying(true);AE.play(list[i])};
+ const step=(d,auto)=>{if(!cur)return;const i=queue.findIndex(x=>x.id===cur.id);let n;
+  if(rep===2&&auto)n=i;else if(shuf)n=Math.floor(Math.random()*queue.length);else{n=i+d;if(n>=queue.length){if(rep===1||!auto)n=0;else{setPlaying(false);AE.stop();setProg(0);return}}if(n<0)n=0}play(queue,n)};
+ const sr=useRef();sr.current=step;
+ useEffect(()=>{if(cur&&prog>=cur.dur)sr.current(1,true)},[prog]);
+ const toggle=()=>{if(!cur){play(mk(ITEMS[0]),0);return}if(playing){AE.stop();setPlaying(false)}else{AE.play(cur);setPlaying(true)}};
+ const like=id=>setLiked(l=>l.includes(id)?l.filter(x=>x!==id):[...l,id]);
+ const tracksOf=it=>it.liked?ALLT.filter(x=>liked.includes(x.id)):mk(it);
+ const seek=e=>{const r=e.currentTarget.getBoundingClientRect();let x=(e.clientX-r.left)/r.width;if(rtl)x=1-x;if(cur)setProg(Math.max(0,Math.min(1,x))*cur.dur)};
+ const cover=(img,h)=>({backgroundImage:`url(${img}),linear-gradient(135deg,hsl(${h},70%,45%),hsl(${(h+50)%360},60%,20%))`});
+ const ql=q.trim().toLowerCase(), match=ITEMS.filter(it=>!ql||(nm(it)+" "+sb(it)).toLowerCase().includes(ql)), tm=ql?ALLT.filter(x=>x.title.toLowerCase().includes(ql)).slice(0,8):[];
+ const PlayBtn=(it,c)=>html`<button onClick=${e=>{e.stopPropagation();play(mk(it),0)}} title=${t("play")} className=${"absolute end-2 bottom-2 w-12 h-12 rounded-full bg-[#1ED760] hover:bg-[#1FDF64] hover:scale-105 text-black grid place-items-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all "+(c||"")}>▶</button>`;
+ const Shelf=(key,kind)=>{const L=match.filter(it=>it.kind===kind);return L.length?html`<section className="mb-8"><div className="flex justify-between items-end mb-2"><h2 className="text-2xl font-bold hover:underline">${t(key)}</h2><a className="text-sm font-bold text-[#B3B3B3] hover:underline cursor-pointer">${t("show")}</a></div>
+  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-2">${L.map(it=>html`<div key=${it.id} onClick=${()=>setView(it)} className="group p-3 rounded-lg bg-[#181818] hover:bg-[#282828] transition cursor-pointer">
+   <div className="relative mb-3"><div className=${"aspect-square cov shadow-lg "+(kind==="artist"?"rounded-full":"rounded-md")} style=${cover(it.img,it.hue)}></div>${PlayBtn(it)}</div>
+   <div className="font-bold truncate">${nm(it)}</div><div className="text-sm text-[#B3B3B3] line-clamp-2">${sb(it)}</div></div>`)}</div></section>`:null};
+ const Menu=html`<div className="absolute z-50 mt-2 end-0 w-44 rounded-lg bg-[#282828] shadow-2xl p-1">${LANGS.map((c,i)=>html`<button key=${c} onClick=${()=>{setLi(i);setLm(false)}} className=${"w-full text-start px-3 py-2 rounded hover:bg-white/10 text-sm "+(i===li?"text-[#1ED760]":"")}>${["English","አማርኛ","Français","Español","العربية"][i]}</button>`)}</div>`;
+ const trow=(tr,i,list)=>html`<div key=${tr.id} onClick=${()=>play(list,i)} className=${"grid grid-cols-[32px_1fr_40px] md:grid-cols-[32px_4fr_3fr_2fr_60px] gap-3 items-center px-3 py-2 rounded hover:bg-white/10 cursor-pointer group "+(cur&&cur.id===tr.id?"text-[#1ED760]":"")}>
+  <span className="text-[#B3B3B3]">${cur&&cur.id===tr.id&&playing?"♫":i+1}</span>
+  <div className="flex items-center gap-3 min-w-0"><div className="w-10 h-10 rounded cov shrink-0" style=${cover(tr.it.img,tr.it.hue)}></div><div className="min-w-0"><div className=${"truncate "+(cur&&cur.id===tr.id?"":"text-white")}>${tr.title}</div><div className="text-sm text-[#B3B3B3] truncate">${tr.it.a!=null?AR[tr.it.a]:tr.it.r!=null?AR[tr.it.r]:AR[tr.it.id%6]}</div></div></div>
+  <span className="hidden md:block text-sm text-[#B3B3B3] truncate">${nm(tr.it)}</span><span className="hidden md:block text-sm text-[#B3B3B3]">2026‑12‑10</span><span className="text-sm text-[#B3B3B3] text-end">${fmt(tr.dur)}</span></div>`;
+ let main;
+ if(view){const tl=tracksOf(view);main=html`<div><button onClick=${()=>setView(null)} className="mb-3 text-[#B3B3B3] hover:text-white">${rtl?"→":"←"} ${t("home")}</button>
+  <div className="flex gap-6 items-end p-6 -m-6 mb-6 pt-10" style=${{background:`linear-gradient(180deg,hsl(${view.hue||140},50%,32%),transparent)`}}>
+   <div className=${"w-40 h-40 md:w-56 md:h-56 cov shadow-2xl shrink-0 "+(view.kind==="artist"?"rounded-full":"rounded-md")} style=${cover(view.img||"",view.hue||140)}></div>
+   <div className="min-w-0"><div className="text-sm font-bold">${view.kind==="artist"?html`<span className="text-[#3D91F4]">✔</span> `:""}${view.liked?t("pl"):view.kind==="artist"?t("artist"):view.kind==="album"?t("album"):t("pl")}</div>
+   <h1 className="text-4xl md:text-7xl font-extrabold tracking-tight my-2 break-words">${view.liked?t("liked"):view.mine?view.n:nm(view)}</h1>
+   <div className="text-sm text-[#B3B3B3]">${view.kind==="artist"?(1000000+view.id*2345670).toLocaleString(LANGS[li]==="am"?"en":LANGS[li])+" "+t("mon"):sb(view)}</div></div></div>
+  <button onClick=${()=>play(tl,0)} className="w-14 h-14 rounded-full bg-[#1ED760] hover:bg-[#1FDF64] hover:scale-105 text-black text-xl mb-4">▶</button>
+  <div className="hidden md:grid grid-cols-[32px_4fr_3fr_2fr_60px] gap-3 px-3 pb-2 border-b border-white/10 text-sm text-[#B3B3B3]"><span>#</span><span>${t("ttl")}</span><span>${t("alb")}</span><span>${t("date")}</span><span className="text-end">🕒</span></div>
+  ${tl.length?tl.map((x,i)=>trow(x,i,tl)):html`<p className="text-[#B3B3B3] p-4">${t("empty")}</p>`}</div>`}
+ else main=html`<div><div className="flex gap-2 mb-6">${["all","music","pods"].map((k,i)=>html`<button key=${k} onClick=${()=>setPill(i)} className=${"px-4 py-1.5 rounded-full text-sm font-medium "+(pill===i?"bg-white text-black":"bg-[#2A2A2A] hover:bg-[#333]")}>${t(k)}</button>`)}</div>
+  ${pill===2?html`<p className="text-[#B3B3B3]">${t("podm")}</p>`:html`<div>
+   ${tm.length>0&&html`<section className="mb-8"><h2 className="text-2xl font-bold mb-2">${t("songs")}</h2>${tm.map((x,i)=>trow(x,i,tm))}</section>`}
+   ${Shelf("s1","artist")}${Shelf("s2","album")}${Shelf("s3","radio")}${Shelf("s4","chart")}
+   ${!match.length&&!tm.length&&html`<p className="text-xl font-bold">${t("none")}</p>`}</div>`}</div>`;
+ const lines=S.ly[li], li2=cur?Math.min(lines.length-1,Math.floor(prog/(cur.dur/lines.length))):0;
+ const I=(c,on,tt,a)=>html`<button title=${tt} onClick=${on} className=${"hover:text-white "+(a?"text-[#1ED760]":"text-[#B3B3B3]")}>${c}</button>`;
+ return html`<div className="h-screen flex flex-col p-2 gap-2 bg-black text-white select-none">
+ <header className="h-14 shrink-0 flex items-center justify-between px-2 gap-3">
+  <svg className="w-8 h-8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#fff"/><g fill="none" stroke="#000" strokeWidth="1.8" strokeLinecap="round"><path d="M5.5 9.2c4.2-1.2 8.8-.9 13 1.2"/><path d="M6.3 12.8c3.6-1 7.3-.6 10.6 1.1"/><path d="M7.1 16.2c3-.8 5.9-.5 8.5.9"/></g></svg>
+  <div className="flex items-center gap-2 flex-1 justify-center min-w-0">
+   <button onClick=${()=>{setView(null);setQ("")}} title=${t("home")} className="w-12 h-12 rounded-full bg-[#1F1F1F] hover:scale-105 grid place-items-center text-xl">⌂</button>
+   <label className="w-full max-w-[460px] h-12 rounded-full bg-[#1F1F1F] hover:bg-[#2A2A2A] focus-within:ring-2 focus-within:ring-white flex items-center px-3.5 gap-3"><span className="text-[#B3B3B3]">⌕</span><input value=${q} onChange=${e=>{setQ(e.target.value);setView(null)}} placeholder=${t("ph")} className="bg-transparent outline-none flex-1 min-w-0 text-sm placeholder-[#B3B3B3]"/><span className="w-px h-6 bg-[#727272]"></span><span className="text-[#B3B3B3]">🗀</span></label></div>
+  <div className="flex items-center gap-3 shrink-0"><div className="relative"><button onClick=${()=>setLm(!lm)} className="flex items-center gap-2 rounded-full bg-[#1F1F1F] hover:bg-[#2A2A2A] px-3 py-2 text-xs font-bold">🌐 ${LBL[li]}</button>${lm&&Menu}</div>
+   <button onClick=${()=>setToast(t("demo"))} className="hidden md:block text-[#B3B3B3] hover:text-white font-bold text-sm">${t("signup")}</button>
+   <button onClick=${()=>setToast(t("demo"))} className="bg-white text-black font-bold text-sm px-6 md:px-8 py-3 rounded-full hover:scale-105">${t("login")}</button></div></header>
+ <div className="flex-1 flex gap-2 min-h-0">
+  <aside className=${"hidden md:flex flex-col justify-between bg-[#121212] rounded-lg p-4 shrink-0 transition-all "+(col?"w-[88px]":"w-[300px]")}>
+   <div className="min-h-0 overflow-y-auto sc"><div className="flex items-center justify-between mb-4"><button onClick=${()=>setCol(!col)} className="font-bold text-[#B3B3B3] hover:text-white flex gap-2">▤ ${!col&&t("lib")}</button>${!col&&html`<button onClick=${()=>setPls([...pls,{id:100+pls.length,kind:"playlist",mine:1,liked:1,n:t("mylist")+" #"+(pls.length+1)}])} className="w-8 h-8 rounded-full hover:bg-[#1F1F1F] text-xl text-[#B3B3B3] hover:text-white">+</button>`}</div>
+    ${!col&&html`<div><button onClick=${()=>setView({id:99,kind:"playlist",liked:1,hue:260})} className="w-full flex gap-3 items-center p-2 rounded hover:bg-[#1F1F1F] text-start"><div className="w-12 h-12 rounded bg-gradient-to-br from-indigo-600 to-slate-300 grid place-items-center">♥</div><div><div className="font-bold">${t("liked")}</div><div className="text-sm text-[#B3B3B3]">${t("pl")} · ${liked.length}</div></div></button>
+     ${pls.map(p=>html`<button key=${p.id} onClick=${()=>setView({...p,hue:(p.id*47)%360})} className="w-full flex gap-3 items-center p-2 rounded hover:bg-[#1F1F1F] text-start"><div className="w-12 h-12 rounded bg-[#282828] grid place-items-center">♪</div><div><div className="font-bold">${p.n}</div><div className="text-sm text-[#B3B3B3]">${t("pl")}</div></div></button>`)}
+     <div className="bg-[#1F1F1F] rounded-lg p-4 space-y-2 mt-4"><div className="font-bold">${t("c1t")}</div><div className="text-sm">${t("c1d")}</div><button onClick=${()=>setPls([...pls,{id:100+pls.length,kind:"playlist",mine:1,liked:1,n:t("mylist")+" #"+(pls.length+1)}])} className="bg-white text-black font-bold text-sm px-4 py-1.5 rounded-full hover:scale-105">${t("c1b")}</button></div>
+     <div className="bg-[#1F1F1F] rounded-lg p-4 space-y-2 mt-4"><div className="font-bold">${t("c2t")}</div><div className="text-sm">${t("c2d")}</div><button onClick=${()=>{setPill(2);setView(null)}} className="bg-white text-black font-bold text-sm px-4 py-1.5 rounded-full hover:scale-105">${t("c2b")}</button></div></div>`}</div>
+   ${!col&&html`<div className="pt-4"><div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#B3B3B3]">${S.f[li].map(x=>html`<a key=${x} className="hover:underline cursor-pointer">${x}</a>`)}</div><button onClick=${()=>setLm(true)} className="mt-4 border border-[#727272] hover:border-white rounded-full px-3 py-1.5 text-xs font-bold">🌐 ${["English","አማርኛ","Français","Español","العربية"][li]}</button></div>`}
+  </aside>
+  <main className="flex-1 min-w-0 bg-gradient-to-b from-[#222222] via-[#121212] to-[#121212] rounded-lg overflow-y-auto p-6 sc">${main}</main>
+  ${npOn&&cur&&html`<aside className="hidden lg:block w-[300px] shrink-0 bg-[#121212] rounded-lg p-4 overflow-y-auto sc"><div className="font-bold mb-3">${t("np")}</div><div className="aspect-square rounded-lg cov" style=${cover(cur.it.img,cur.it.hue)}></div><div className="text-2xl font-bold mt-4">${cur.title}</div><div className="text-[#B3B3B3]">${nm(cur.it)}</div>
+   <div className="mt-6 rounded-lg bg-[#1F1F1F] p-4"><div className="font-bold mb-1">${t("about")}</div><div className="text-sm text-[#B3B3B3]">${t("bio")}</div></div>
+   <div className="font-bold mt-6 mb-2">${t("queue")}</div>${queue.slice(0,8).map((x,i)=>html`<div key=${x.id} onClick=${()=>play(queue,i)} className=${"text-sm py-1.5 cursor-pointer hover:underline "+(x.id===cur.id?"text-[#1ED760]":"text-[#B3B3B3]")}>${x.title}</div>`)}</aside>`}
+ </div>
+ <footer className="h-20 shrink-0 flex items-center justify-between px-2 gap-4">
+  <div className="flex items-center gap-3 w-1/4 min-w-0">${cur&&html`<div className="w-14 h-14 rounded cov shrink-0" style=${cover(cur.it.img,cur.it.hue)}></div><div className="min-w-0"><div className="text-sm hover:underline truncate">${cur.title}</div><div className="text-xs text-[#B3B3B3] truncate">${nm(cur.it)}</div></div>${I(liked.includes(cur.id)?"♥":"♡",()=>like(cur.id),t("lk"),liked.includes(cur.id))}`}</div>
+  <div className="flex-1 max-w-[722px] flex flex-col items-center gap-1">
+   <div className="flex items-center gap-5 text-lg">${I("⇄",()=>setShuf(!shuf),t("sh"),shuf)}${I("⏮",()=>{if(prog>3&&cur)play(queue,queue.findIndex(x=>x.id===cur.id));else step(-1)},t("pv"))}
+    <button onClick=${toggle} title=${playing?t("pause"):t("play")} className="w-8 h-8 rounded-full bg-white text-black hover:scale-105 grid place-items-center text-sm">${playing?"⏸":"▶"}</button>${I("⏭",()=>step(1),t("nx"))}${I(rep===2?"↻¹":"↻",()=>setRep((rep+1)%3),t("rp"),rep>0)}</div>
+   <div className="w-full flex items-center gap-2 text-xs text-[#B3B3B3]"><span className="w-10 text-end">${fmt(prog)}</span>
+    <div onClick=${seek} className="group flex-1 h-3 flex items-center cursor-pointer"><div className="relative w-full h-1 bg-[#4D4D4D] rounded-full"><div className="absolute inset-y-0 start-0 rounded-full bg-white group-hover:bg-[#1ED760]" style=${{width:(cur?Math.min(100,prog/cur.dur*100):0)+"%"}}></div><div className="absolute -top-1 w-3 h-3 rounded-full bg-white shadow opacity-0 group-hover:opacity-100" style=${{[rtl?"right":"left"]:`calc(${cur?Math.min(100,prog/cur.dur*100):0}% - 6px)`}}></div></div></div><span className="w-10">${cur?fmt(cur.dur):"0:00"}</span></div></div>
+  <div className="flex items-center justify-end gap-3 w-1/4 text-base">${I("▤",()=>setNpOn(!npOn),t("np"),npOn)}${I("🎤",()=>setLyr(true),t("lyr"),lyr)}${I("☰",()=>setNpOn(true),t("queue"))}${I("🖥",()=>setToast(t("demo")),t("dv"))}
+   ${I(muted||vol===0?"🔇":"🔊",()=>setMuted(!muted),t("vl"))}<input type="range" min="0" max="100" value=${muted?0:vol} onChange=${e=>{setMuted(false);setVol(+e.target.value)}} className="w-24 accent-[#1ED760] hidden md:block"/>${I("⛶",()=>document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{}),t("fs"))}</div>
+ </footer>
+ ${lyr&&html`<div className="fixed inset-0 z-50 flex flex-col items-center justify-center p-8" style=${{background:`linear-gradient(180deg,hsl(${cur?cur.it.hue:260},55%,30%),#000)`}}><button onClick=${()=>setLyr(false)} className="absolute top-6 end-6 font-bold">${t("close")} ✕</button>
+  <div className="text-sm text-white/70 mb-6">${cur?cur.title+" · "+nm(cur.it):t("lyr")}</div>${lines.map((l,i)=>html`<div key=${i} className=${"text-3xl md:text-5xl font-extrabold my-3 text-center transition-all "+(i===li2?"text-white scale-105":"text-white/35")}>${l}</div>`)}</div>`}
+ ${toast&&html`<div className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-white text-black font-bold text-sm px-5 py-3 rounded-full shadow-2xl z-50">${toast}</div>`}
+ </div>`;
+}
+ReactDOM.createRoot(document.getElementById("root")).render(html`<${App}/>`);
+</script></body></html>

@@ -1,0 +1,124 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #05030f;
+  --card: #0d0a1c;
+  --accent: #8b6cff;
+  --glow: rgba(124, 92, 255, 0.55);
+  --fg: #f4f1ff;
+  --mute: #a59fc2;
+  --line: rgba(255, 255, 255, 0.09);
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+  overflow-x: hidden; /* applies to the viewport only, so position:sticky keeps working */
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: Montserrat, system-ui, sans-serif;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--accent); color: #fff; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+@layer components {
+  /* glassmorphic surface with a crisp 1px gradient border */
+  .glass {
+    position: relative;
+    background: linear-gradient(160deg, rgba(139, 108, 255, 0.1), transparent 45%), rgba(13, 10, 28, 0.62);
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+  }
+  .glass::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.24), rgba(139, 108, 255, 0.28) 40%, rgba(255, 255, 255, 0.04));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .75rem 1.4rem; border-radius: 999px;
+    font-size: .85rem; font-weight: 700;
+    border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03);
+    color: var(--fg); cursor: pointer;
+    transition: background .3s, border-color .3s, box-shadow .3s;
+  }
+  .pill:hover { border-color: var(--accent); box-shadow: 0 0 24px -4px var(--glow); }
+  .pill-fill { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 8px 30px -10px var(--glow); }
+  .pill-fill:hover { box-shadow: 0 10px 40px -6px var(--glow); }
+  .fld {
+    width: 100%; background: rgba(13, 10, 28, 0.8); border: 1px solid var(--line);
+    border-radius: 1rem; padding: .9rem 1.1rem; color: var(--fg); font: inherit; font-size: .9rem;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .fld::placeholder { color: var(--mute); }
+  .fld:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--glow); }
+  .fld[aria-invalid='true'] { border-color: #ff6b8a; }
+  .h2 { font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; font-size: clamp(2rem, 4.6vw, 3.4rem); }
+}
+
+/* portrait cutout: soft bottom/side fade into the page + purple halo */
+.portrait {
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%), linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, #000 62%, transparent 100%), linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%);
+  mask-composite: intersect;
+  max-height: 100%; width: auto; object-fit: contain; filter: saturate(1.05) contrast(1.03);
+}
+
+/* ===== auto-scrolling website previews (shared by React + preview page) ===== */
+.mk-stage{position:absolute;inset:0;padding-top:1.7rem;container-type:inline-size;background:#fff}
+.as{position:absolute;inset:1.7rem 0 0 0;overflow:hidden;background:#fff}
+.as-in{position:relative;animation:autoScroll var(--dur,16s) ease-in-out infinite;will-change:transform}
+@keyframes autoScroll{0%,8%{transform:translate3d(0,0,0)}46%,56%{transform:translate3d(0,calc(var(--dist,0px)*-1),0)}94%,100%{transform:translate3d(0,0,0)}}
+.as-bar{position:absolute;right:.25rem;top:.4rem;bottom:.4rem;width:3px;border-radius:3px;background:rgba(0,0,0,.08);z-index:5;pointer-events:none}
+.as-bar i{position:absolute;left:0;right:0;border-radius:3px;background:rgba(109,74,255,.7);height:calc(var(--ratio,1)*100%);animation:asThumb var(--dur,16s) ease-in-out infinite}
+@keyframes asThumb{0%,8%{top:0}46%,56%{top:calc(100% - var(--ratio,1)*100%)}94%,100%{top:0}}
+.paused .as-in,.paused .as-bar i{animation-play-state:paused}
+.as-img{display:block;width:100%;height:auto}
+.mk-media{position:absolute;inset:1.7rem 0 0 0;width:100%;height:calc(100% - 1.7rem);object-fit:cover;object-position:top;z-index:4;background:#fff}
+.mk{font-size:2.15cqw;line-height:1.25;color:#1b1630;font-family:Montserrat,system-ui,sans-serif;background:#fff;padding-bottom:.1px}
+.mk *{box-sizing:border-box;margin:0;padding:0}
+.mk i,.mk em{display:block;font-style:normal}
+.mk u{text-decoration:none;display:inline-block}
+.mk small{display:block;font-size:.72em}
+.mk .mk-nav{display:flex;gap:1.6em;align-items:center;padding:1em 1.6em;border-bottom:1px solid #eee;font-size:.9em;font-weight:600}
+.mk .mk-nav b{font-weight:800;font-size:1.25em;margin-right:auto}
+.mk .mk-chips{display:flex;gap:.6em;padding:0 1.4em;font-size:.8em;flex-wrap:wrap}
+.mk .mk-chips span{border:1px solid #e6e1ff;border-radius:2em;padding:.35em 1em;font-weight:600}
+.mk .mk-foot{padding:1.6em;margin-top:.6em;background:#f6f4ff;text-align:center;font-size:.75em;color:#6b6585}
+/* shop */
+/* dashboard */
+/* real estate */
+/* clinic */
+.as-img-layer{z-index:3}
+
+/* fixed portrait layer (see PortraitLayer.tsx) */
+.portrait-slot { height: min(28rem, calc(100svh - 7rem)); }
+@media (min-width: 768px) { .portrait-slot { height: min(44rem, calc(100svh - 6rem)); } }
+.portrait-layer { position: fixed; top: 0; left: 0; z-index: 1; pointer-events: none; will-change: transform; animation: portraitIn .9s .15s both; }
+.portrait-layer img { position: relative; display: block; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; object-position: bottom; }
+.portrait-glow { position: absolute; left: 50%; bottom: 0; width: min(560px, 90vw); aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle, var(--glow), transparent 68%); filter: blur(30px); }
+@keyframes portraitIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* pause marquee on hover */
+.marquee-row:hover .marquee-track { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+}
+
+.mk-bnb .mk-nav b{color:#ff385c}.mk-bnb .mk-cart{background:#ff385c;color:#fff;padding:.4em .9em;border-radius:2em;font-size:.85em}.mk-bnb .mk-chips{padding-top:1em}.mk-bnb .mk-chips span{color:#444}.mk-bnb .mk-chips span:first-child{border-color:#222;color:#222}.mk-bnb .mk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1em;padding:1.2em 1.4em}.mk-bnb .mk-card i{aspect-ratio:1;border-radius:.9em;margin-bottom:.6em;background:linear-gradient(160deg,#fbc687,#f4846a 60%,#7a3b5e)}.mk-bnb .mk-card:nth-child(even) i{background:linear-gradient(160deg,#9bd1f5,#4a90c2 60%,#1d4468)}.mk-bnb .mk-card p{font-size:.85em;font-weight:600}.mk-bnb .mk-card b{display:block;font-size:.8em;font-weight:500;color:#717171}
